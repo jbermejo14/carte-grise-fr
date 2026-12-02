@@ -1,6 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { getAdSenseClient } from './AdSenseScript';
+import { FooterReseau } from './FooterReseau';
 
 export function Footer() {
   const hasAdsense = !!getAdSenseClient();
@@ -30,6 +31,8 @@ export function Footer() {
             </Link>
           </nav>
         </div>
+
+        <FooterReseau />
 
         <p className="text-muted leading-relaxed">
           Tarifs du cheval fiscal et barèmes fiscaux officiels fixés par les Conseils régionaux et la Loi de finances.
