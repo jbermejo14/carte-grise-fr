@@ -3,7 +3,8 @@ import Link from 'next/link';
 import { CarteGriseCalculator } from '@/components/CarteGriseCalculator';
 import { RegionalTariffTable } from '@/components/RegionalTariffTable';
 import { AdSlot } from '@/components/AdSlot';
-import { REGIONS } from '@/lib/carte-grise';
+import { DEPARTEMENTS } from '@/lib/carte-grise';
+import { absoluteUrl } from '@/lib/site';
 
 const FAQ_ITEMS = [
   {
@@ -29,6 +30,16 @@ const FAQ_ITEMS = [
 ];
 
 export default function HomePage() {
+  const webAppJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: 'Calculateur Carte Grise 2026',
+    url: absoluteUrl('/'),
+    applicationCategory: 'FinanceApplication',
+    operatingSystem: 'All',
+    inLanguage: 'fr',
+  };
+
   const faqJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
@@ -46,6 +57,10 @@ export default function HomePage() {
     <div className="space-y-12">
       <script
         type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(webAppJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
       />
 
@@ -57,6 +72,9 @@ export default function HomePage() {
         <p className="text-sm sm:text-base text-secondary leading-relaxed">
           Simulez en direct le coût exact de votre certificat d'immatriculation selon votre région,
           la puissance fiscale de votre véhicule et son âge. Calcul transparent conforme à la Loi de finances.
+        </p>
+        <p className="text-xs text-muted">
+          Dernière mise à jour réglementaire : décembre 2026 (tarifs votés par les Conseils régionaux).
         </p>
       </section>
 
@@ -71,6 +89,26 @@ export default function HomePage() {
       {/* Tableau comparatif des tarifs du cheval fiscal par région */}
       <section>
         <RegionalTariffTable />
+      </section>
+
+      {/* Accès rapide par département */}
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-xl font-bold text-fg">Prix de la carte grise par département</h2>
+          <span className="text-xs text-muted">{DEPARTEMENTS.length} départements couverts</span>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2 text-xs">
+          {DEPARTEMENTS.map((d) => (
+            <Link
+              key={d.code}
+              href={`/departement/${d.code}`}
+              className="p-2 rounded-lg border border-line bg-surface hover:border-accent text-secondary hover:text-fg transition-colors truncate"
+              title={`Carte grise ${d.name} (${d.code})`}
+            >
+              <strong className="text-fg mr-1">{d.code}</strong> {d.name}
+            </Link>
+          ))}
+        </div>
       </section>
 
       {/* Guides pratiques et légaux */}

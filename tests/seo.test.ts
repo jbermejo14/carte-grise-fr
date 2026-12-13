@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
-import { REGIONS } from '../lib/carte-grise';
+import { DEPARTEMENTS, REGIONS } from '../lib/carte-grise';
 import { GUIDES } from '../lib/guides';
 import {
   DESCRIPTION_MAX_LENGTH,
@@ -40,8 +40,9 @@ function listSourceFiles(directory: string): string[] {
 describe('SEO : titres et descriptions', () => {
   const pages = allPageSeo();
 
-  it('couvre la page d\'accueil, les régions, les guides et les pages légales', () => {
-    assert.equal(pages.length, 1 + REGIONS.length + GUIDES.length + 3);
+  it('couvre la page d\'accueil, les régions, les départements, les guides et les pages légales', () => {
+    assert.equal(DEPARTEMENTS.length, 101);
+    assert.equal(pages.length, 1 + REGIONS.length + DEPARTEMENTS.length + GUIDES.length + 3);
     assert.equal(new Set(pages.map((p) => p.path)).size, pages.length);
   });
 

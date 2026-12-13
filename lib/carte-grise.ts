@@ -56,11 +56,47 @@ export interface CarteGriseResult {
 
 export const REGIONS: readonly RegionInfo[] = regionsData;
 
+export interface DepartementInfo {
+  code: string;
+  name: string;
+  region: RegionInfo;
+}
+
+export const DEPARTEMENTS: readonly DepartementInfo[] = REGIONS.flatMap((region) =>
+  region.departements.map((dept) => ({ ...dept, region }))
+);
+
 export const TAXE_GESTION_FIXE = 11.0;
 export const REDEVANCE_ACHEMINEMENT = 2.76;
 
 export function findRegionBySlug(slug: string): RegionInfo | null {
   return REGIONS.find((r) => r.slug === slug) ?? null;
+}
+
+export function findDepartementByCode(code: string): DepartementInfo | null {
+  const clean = code.trim().toUpperCase();
+  return DEPARTEMENTS.find((d) => d.code === clean) ?? null;
+}
+
+export interface PriceExampleRow {
+  cv: number;
+  under10Total: number;
+  over10Total: number;
+}
+
+const EXAMPLE_FISCAL_POWERS = [4, 5, 6, 7, 8, 9, 10, 15] as const;
+
+/** Exemples de montants Y.6 pour les puissances fiscales courantes d'une région donnée. */
+export function regionExamplePrices(region: RegionInfo): PriceExampleRow[] {
+  return EXAMPLE_FISCAL_POWERS.map((cv) => {
+    const under10Y1 = cv * region.chevalFiscal;
+    const over10Y1 = under10Y1 * 0.5;
+    return {
+      cv,
+      under10Total: Math.round(under10Y1 + TAXE_GESTION_FIXE) + REDEVANCE_ACHEMINEMENT,
+      over10Total: Math.round(over10Y1 + TAXE_GESTION_FIXE) + REDEVANCE_ACHEMINEMENT,
+    };
+  });
 }
 
 export function findRegionByDepartementCode(code: string): RegionInfo | null {

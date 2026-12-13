@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { REGIONS, type RegionInfo } from './carte-grise';
+import { DEPARTEMENTS, REGIONS, type DepartementInfo, type RegionInfo } from './carte-grise';
+import { getDepartementLocative } from './departement-articles';
 import { GUIDES } from './guides';
 import { SITE_NAME, absoluteUrl } from './site';
 
@@ -20,7 +21,7 @@ const YEAR = 2026;
 const REGIONS_WITH_PREPOSITION_AT = ['la-reunion', 'mayotte'];
 
 export const HOME_TITLE = `Calculateur carte grise ${YEAR} : prix par région`;
-export const HOME_DESCRIPTION = `Simulez le coût de votre carte grise en ${YEAR} : tarif du cheval fiscal de votre région, réduction de 50 % après 10 ans, exonérations pour les véhicules propres.`;
+export const HOME_DESCRIPTION = `Simulez le coût de votre carte grise en ${YEAR} : tarif du cheval fiscal par région, réduction de 50 % après 10 ans et exonérations véhicules propres.`;
 
 export interface PageSeoEntry {
   path: string;
@@ -82,7 +83,7 @@ export function regionTitle(region: RegionInfo): string {
   ]);
 }
 
-/** Descripción de la ficha de una región: incluye los departamentos si caben en 160 caracteres. */
+/** Description de la ficha de una región: incluye los departamentos si caben en 160 caracteres. */
 export function regionDescription(region: RegionInfo): string {
   const price = formatEuro(region.chevalFiscal);
   const codes = region.departements.map((d) => d.code).join(', ');
@@ -94,6 +95,32 @@ export function regionDescription(region: RegionInfo): string {
   ];
   return (
     candidates.find((d) => d.length <= DESCRIPTION_MAX_LENGTH) ?? candidates[candidates.length - 1]
+  );
+}
+
+/** Titre de la fiche d'un département (sans marque). */
+export function departementTitle(dept: DepartementInfo): string {
+  const where = getDepartementLocative(dept.code);
+  return seoPickTitle([
+    `Carte grise ${where} (${dept.code}) : prix ${YEAR}`,
+    `Carte grise ${where} (${dept.code}) : tarif`,
+    `Carte grise ${where} (${dept.code})`,
+    `Carte grise ${dept.code} (${dept.name})`,
+  ]);
+}
+
+/** Description de la fiche d'un département (120 à 160 caractères, avec tarif en français). */
+export function departementDescription(dept: DepartementInfo): string {
+  const where = getDepartementLocative(dept.code);
+  const price = formatEuro(dept.region.chevalFiscal);
+  const candidates = [
+    `Prix de la carte grise ${where} (${dept.code}, ${dept.region.name}) pour ${YEAR} : cheval fiscal à ${price}, -50 % après 10 ans et calcul Y.1 à Y.6.`,
+    `Prix de la carte grise ${where} (${dept.code}) pour ${YEAR} : cheval fiscal à ${price}, réduction -50 % après 10 ans et calcul des taxes Y.1 à Y.6.`,
+    `Tarif carte grise ${where} (${dept.code}) pour ${YEAR} : cheval fiscal à ${price}, -50 % après 10 ans et détail des taxes Y.1 à Y.6.`,
+  ];
+  return (
+    candidates.find((d) => d.length >= DESCRIPTION_MIN_LENGTH && d.length <= DESCRIPTION_MAX_LENGTH) ??
+    candidates[candidates.length - 1]
   );
 }
 
@@ -145,11 +172,16 @@ export function allPageSeo(): PageSeoEntry[] {
     title: regionTitle(r),
     description: regionDescription(r),
   }));
+  const departements = DEPARTEMENTS.map((d) => ({
+    path: `/departement/${d.code}`,
+    title: departementTitle(d),
+    description: departementDescription(d),
+  }));
   const guides = GUIDES.map((g) => ({
     path: `/guide/${g.slug}`,
     title: g.metaTitle,
     description: g.metaDescription,
   }));
   const legal = Object.values(LEGAL_PAGES_SEO).map((p) => ({ ...p }));
-  return [{ path: '/', title: HOME_TITLE, description: HOME_DESCRIPTION }, ...regions, ...guides, ...legal];
+  return [{ path: '/', title: HOME_TITLE, description: HOME_DESCRIPTION }, ...regions, ...departements, ...guides, ...legal];
 }

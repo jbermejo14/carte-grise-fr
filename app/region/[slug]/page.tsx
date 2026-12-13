@@ -2,8 +2,9 @@ import type { Metadata } from 'next';
 import React from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { REGIONS, findRegionBySlug, TAXE_GESTION_FIXE, REDEVANCE_ACHEMINEMENT } from '@/lib/carte-grise';
+import { REGIONS, findRegionBySlug } from '@/lib/carte-grise';
 import { CarteGriseCalculator } from '@/components/CarteGriseCalculator';
+import { PriceExamplesTable } from '@/components/PriceExamplesTable';
 import { AdSlot } from '@/components/AdSlot';
 import { absoluteUrl } from '@/lib/site';
 import { buildPageMetadata, formatEuro, regionDescription, regionTitle } from '@/lib/seo';
@@ -33,18 +34,21 @@ export default async function RegionPage({ params }: Props) {
   const region = findRegionBySlug(slug);
   if (!region) notFound();
 
-  const examples = [4, 5, 6, 7, 8, 9, 10, 15].map((cv) => {
-    const under10Y1 = cv * region.chevalFiscal;
-    const over10Y1 = under10Y1 * 0.5;
-    return {
-      cv,
-      under10Total: (Math.round(under10Y1 + TAXE_GESTION_FIXE) + REDEVANCE_ACHEMINEMENT),
-      over10Total: (Math.round(over10Y1 + TAXE_GESTION_FIXE) + REDEVANCE_ACHEMINEMENT),
-    };
-  });
+  const breadcrumbJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Accueil', item: absoluteUrl('/') },
+      { '@type': 'ListItem', position: 2, name: region.name, item: absoluteUrl(`/region/${region.slug}`) },
+    ],
+  };
 
   return (
     <div className="space-y-10">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
       {/* Fil d'Ariane */}
       <nav aria-label="Fil d'Ariane" className="text-xs text-secondary flex items-center gap-2">
         <Link href="/" className="hover:text-fg hover:underline">
@@ -75,16 +79,20 @@ export default async function RegionPage({ params }: Props) {
           Ce tarif s'applique pour toutes les démarches d'immatriculation des résidents des départements :{' '}
           {region.departements.map((d) => `${d.name} (${d.code})`).join(', ')}.
         </p>
+        <p className="text-xs text-muted">
+          Dernière mise à jour réglementaire : décembre 2026.
+        </p>
 
-        {/* Liste des départements */}
+        {/* Liste des départements (liens directs vers les fiches départementales) */}
         <div className="pt-2 flex flex-wrap gap-1.5">
           {region.departements.map((d) => (
-            <span
+            <Link
               key={d.code}
-              className="px-2.5 py-1 rounded bg-surface border border-line text-xs text-secondary font-medium"
+              href={`/departement/${d.code}`}
+              className="px-2.5 py-1 rounded bg-surface border border-line hover:border-accent text-xs text-secondary hover:text-fg font-medium transition-colors"
             >
               {d.code} - {d.name}
-            </span>
+            </Link>
           ))}
         </div>
       </section>
@@ -96,46 +104,10 @@ export default async function RegionPage({ params }: Props) {
 
       <AdSlot className="my-8" />
 
-      {/* Tableau d'exemples de tarifs pour cette région */}
-      <section className="card space-y-4">
-        <div>
-          <h2 className="text-lg font-bold text-fg">
-            Exemples de prix de carte grise en {region.name}
-          </h2>
-          <p className="text-xs text-secondary mt-0.5">
-            Estimation du coût total (taxes fiscales Y.1 à Y.6) pour les puissances courantes.
-          </p>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr className="border-b border-line bg-surface text-secondary font-semibold">
-                <th className="py-2.5 px-3">Puissance fiscale</th>
-                <th className="py-2.5 px-3 text-right">Taxe Y.1 (-10 ans)</th>
-                <th className="py-2.5 px-3 text-right">Total à payer (-10 ans)</th>
-                <th className="py-2.5 px-3 text-right text-positive">Total à payer (+10 ans, -50%)</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line/60">
-              {examples.map((item) => (
-                <tr key={item.cv} className="hover:bg-elevated transition-colors">
-                  <td className="py-2.5 px-3 font-bold text-fg">{item.cv} CV</td>
-                  <td className="py-2.5 px-3 text-right font-mono text-secondary">
-                    {formatEuro(item.cv * region.chevalFiscal)}
-                  </td>
-                  <td className="py-2.5 px-3 text-right font-mono font-bold text-fg">
-                    {formatEuro(item.under10Total)}
-                  </td>
-                  <td className="py-2.5 px-3 text-right font-mono font-bold text-positive">
-                    {formatEuro(item.over10Total)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <PriceExamplesTable
+        region={region}
+        heading={`Exemples de prix de carte grise en ${region.name}`}
+      />
 
       {/* Liens vers d'autres régions */}
       <section className="space-y-3">
